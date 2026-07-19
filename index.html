@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kitchen OS">
+<meta name="theme-color" content="#171310">
+<title>Krishna's Kitchen OS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500&family=Work+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root{
+  --ink:#171310;
+  --ink-2:#211b16;
+  --paper:#F3E9D8;
+  --paper-dim:#E4D6BC;
+  --turmeric:#E3A63E;
+  --chili:#B33A2E;
+  --curry:#5F7A45;
+  --steel:#9C9186;
+  --ink-text:#241C15;
+  --cream-text:#EDE4D3;
+  --line: rgba(237,228,211,0.14);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html{-webkit-text-size-adjust:100%;}
+body{margin:0;background:var(--ink);color:var(--cream-text);font-family:'Work Sans',sans-serif;-webkit-font-smoothing:antialiased;touch-action:manipulation;}
+h1,h2,h3,.display{font-family:'Fraunces',serif;}
+.mono{font-family:'IBM Plex Mono',monospace;}
+::selection{background:var(--turmeric);color:var(--ink);}
+/* iOS Safari zooms in on any input/select with font-size <16px on focus - keep these at 16px */
+input, select, textarea{font-size:16px;}
+
+.app{max-width:900px;margin:0 auto;padding:18px 14px calc(84px + env(safe-area-inset-bottom));}
+
+.topbar{display:flex;align-items:baseline;justify-content:space-between;padding:6px 2px 14px;border-bottom:1px solid var(--line);margin-bottom:18px;}
+.topbar h1{font-size:1.3rem;font-weight:700;margin:0;letter-spacing:0.2px;}
+.topbar .tag{font-size:0.65rem;color:var(--steel);text-transform:uppercase;letter-spacing:0.1em;}
+
+.tabs{display:flex;gap:2px;overflow-x:auto;position:fixed;left:0;right:0;bottom:0;background:var(--ink-2);border-top:1px solid var(--line);z-index:40;padding:2px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 18px rgba(0,0,0,0.35);}
+.tab{flex:1;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:0.62rem;text-transform:uppercase;letter-spacing:0.05em;padding:10px 6px;color:var(--steel);cursor:pointer;border-top:2px solid transparent;white-space:nowrap;user-select:none;}
+.tab.active{color:var(--turmeric);border-top-color:var(--turmeric);}
+.tab:hover{color:var(--cream-text);}
+
+.view{display:none;}
+.view.active{display:block;animation:fade .18s ease;}
+@keyframes fade{from{opacity:0;transform:translateY(3px);}to{opacity:1;transform:translateY(0);}}
+
+/* Docket / ticket card */
+.docket{background:var(--paper);color:var(--ink-text);border-radius:2px;padding:22px 22px 18px;position:relative;box-shadow:0 12px 30px rgba(0,0,0,0.35);}
+.docket::before{content:"";position:absolute;top:0;bottom:0;left:0;width:6px;background:repeating-linear-gradient(180deg,var(--chili) 0 10px, transparent 10px 18px);}
+.docket-eyebrow{font-family:'IBM Plex Mono',monospace;font-size:0.68rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--chili);display:flex;justify-content:space-between;}
+.docket h2{font-size:1.7rem;margin:6px 0 4px;line-height:1.15;}
+.docket-sub{font-size:0.85rem;color:#5c5142;margin-bottom:14px;}
+.badge-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;}
+.badge{font-family:'IBM Plex Mono',monospace;font-size:0.66rem;text-transform:uppercase;letter-spacing:0.05em;padding:4px 9px;border-radius:20px;border:1px solid currentColor;}
+.badge.diff-e{color:var(--curry);}
+.badge.diff-m{color:var(--turmeric);}
+.badge.diff-h{color:var(--chili);}
+.badge.neutral{color:#7a6f5c;}
+.docket-stats{display:flex;gap:22px;margin-bottom:16px;}
+.stat-block .num{font-family:'IBM Plex Mono',monospace;font-size:1.1rem;font-weight:600;}
+.stat-block .lbl{font-size:0.66rem;text-transform:uppercase;letter-spacing:0.08em;color:#7a6f5c;}
+.docket-actions{display:flex;gap:10px;flex-wrap:wrap;}
+
+.btn{font-family:'Work Sans',sans-serif;font-weight:600;font-size:0.85rem;padding:10px 16px;border-radius:3px;border:none;cursor:pointer;transition:transform .08s ease;}
+.btn:active{transform:scale(0.97);}
+.btn-primary{background:var(--ink);color:var(--paper);}
+.btn-ghost{background:transparent;border:1px solid #7a6f5c;color:var(--ink-text);}
+.btn-dark-ghost{background:transparent;border:1px solid var(--line);color:var(--cream-text);}
+.btn-small{padding:6px 10px;font-size:0.75rem;}
+.btn:disabled{opacity:0.4;cursor:not-allowed;}
+
+.filters{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0;}
+.filters select, .filters label{font-family:'IBM Plex Mono',monospace;font-size:0.72rem;background:var(--ink-2);color:var(--cream-text);border:1px solid var(--line);padding:8px 10px;border-radius:3px;}
+.filters select{cursor:pointer;}
+.chk{display:flex;align-items:center;gap:6px;}
+
+.alt-list{display:flex;flex-direction:column;gap:8px;margin-top:8px;}
+.alt-row{display:flex;align-items:center;justify-content:space-between;background:var(--ink-2);border:1px solid var(--line);border-radius:3px;padding:11px 14px;gap:10px;}
+.alt-row .name{font-weight:600;font-size:0.9rem;}
+.alt-row .meta{font-family:'IBM Plex Mono',monospace;font-size:0.68rem;color:var(--steel);margin-top:2px;}
+.alt-row .right{display:flex;gap:8px;align-items:center;flex-shrink:0;}
+
+.section-title{font-size:0.72rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--steel);margin:26px 0 10px;font-family:'IBM Plex Mono',monospace;}
+
+/* Log */
+.slot-card{background:var(--ink-2);border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin-bottom:10px;}
+.slot-head{display:flex;justify-content:space-between;align-items:center;}
+.slot-name{font-family:'IBM Plex Mono',monospace;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--turmeric);}
+.slot-empty{color:var(--steel);font-size:0.85rem;margin-top:6px;}
+.slot-filled{display:flex;justify-content:space-between;align-items:center;margin-top:8px;}
+.slot-filled .fname{font-weight:600;}
+.slot-filled .fmeta{font-family:'IBM Plex Mono',monospace;font-size:0.72rem;color:var(--steel);}
+
+.totals-bar{display:flex;gap:20px;background:var(--paper);color:var(--ink-text);border-radius:3px;padding:16px 18px;margin-bottom:18px;}
+.progress-wrap{flex:1;}
+.progress-top{display:flex;justify-content:space-between;font-family:'IBM Plex Mono',monospace;font-size:0.75rem;margin-bottom:6px;}
+.progress-track{height:8px;background:var(--paper-dim);border-radius:4px;overflow:hidden;}
+.progress-fill{height:100%;background:var(--curry);}
+.progress-fill.over{background:var(--chili);}
+
+.picker-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.55);display:none;align-items:flex-end;justify-content:center;z-index:50;}
+.picker-overlay.open{display:flex;}
+.picker-sheet{background:var(--ink-2);border:1px solid var(--line);border-radius:8px 8px 0 0;max-width:900px;width:100%;max-height:78vh;overflow-y:auto;padding:18px;}
+.picker-sheet h3{margin:0 0 12px;font-size:1.05rem;}
+.picker-search{width:100%;padding:10px 12px;border-radius:3px;border:1px solid var(--line);background:var(--ink);color:var(--cream-text);font-family:'Work Sans';margin-bottom:12px;}
+.picker-item{padding:9px 4px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;justify-content:space-between;}
+.picker-item:hover{color:var(--turmeric);}
+.custom-entry{margin-top:14px;padding-top:14px;border-top:1px dashed var(--line);}
+.custom-entry input{width:100%;padding:8px 10px;margin-bottom:6px;border-radius:3px;border:1px solid var(--line);background:var(--ink);color:var(--cream-text);font-family:'Work Sans';}
+.custom-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+
+/* Pantry */
+.pantry-group{margin-bottom:20px;}
+.pantry-group h4{font-size:0.78rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--turmeric);margin-bottom:10px;font-family:'IBM Plex Mono',monospace;}
+.pantry-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;}
+.pantry-item{display:flex;align-items:center;gap:8px;font-size:0.83rem;background:var(--ink-2);border:1px solid var(--line);border-radius:3px;padding:8px 10px;cursor:pointer;}
+.pantry-item.off{opacity:0.4;}
+.pantry-item input{accent-color:var(--turmeric);}
+
+/* Meals list */
+.meal-filters{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;}
+.meal-row{display:flex;justify-content:space-between;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line);}
+.meal-row .mname{font-weight:600;font-size:0.9rem;}
+.meal-row .mmeta{font-family:'IBM Plex Mono',monospace;font-size:0.68rem;color:var(--steel);}
+
+.cat-group{margin-bottom:8px;}
+.cat-group-title{font-family:'Fraunces',serif;font-size:1.15rem;font-weight:600;color:var(--turmeric);margin:26px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--line);}
+.subcat-block{border:1px solid var(--line);border-radius:5px;margin-bottom:10px;background:var(--ink-2);overflow:hidden;}
+.subcat-block summary{list-style:none;padding:11px 14px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-family:'IBM Plex Mono',monospace;font-size:0.72rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--cream-text);}
+.subcat-block summary::-webkit-details-marker{display:none;}
+.subcat-block summary .count{color:var(--steel);}
+.subcat-block .subcat-body{padding:0 14px;border-top:1px solid var(--line);}
+.subcat-block .meal-row:last-child{border-bottom:none;}
+
+/* Stats */
+.stat-cards{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px;}
+.stat-card{background:var(--ink-2);border:1px solid var(--line);border-radius:4px;padding:14px 16px;flex:1;min-width:120px;}
+.stat-card .num{font-family:'IBM Plex Mono',monospace;font-size:1.4rem;color:var(--turmeric);}
+.stat-card .lbl{font-size:0.68rem;text-transform:uppercase;color:var(--steel);letter-spacing:0.06em;margin-top:2px;}
+.chart-wrap{background:var(--ink-2);border:1px solid var(--line);border-radius:4px;padding:16px;margin-bottom:20px;}
+.neglect-row{display:flex;justify-content:space-between;padding:8px 4px;border-bottom:1px solid var(--line);font-size:0.85rem;}
+.neglect-row .days{font-family:'IBM Plex Mono',monospace;color:var(--chili);}
+
+.slot-btn-row{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 6px;}
+.slot-btn-row .btn{flex:1;min-width:130px;}
+.action-meta{font-family:'IBM Plex Mono',monospace;font-size:0.75rem;color:var(--steel);margin-bottom:4px;}
+.portion-line{font-family:'IBM Plex Mono',monospace;font-size:0.7rem;color:var(--turmeric);margin-top:2px;}
+
+.history-day{border:1px solid var(--line);border-radius:4px;margin-bottom:8px;background:var(--ink-2);overflow:hidden;}
+.history-day summary{list-style:none;padding:12px 14px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;}
+.history-day summary::-webkit-details-marker{display:none;}
+.history-day .hd-date{font-weight:600;font-size:0.88rem;}
+.history-day .hd-totals{font-family:'IBM Plex Mono',monospace;font-size:0.72rem;color:var(--steel);}
+.history-day .hd-body{padding:0 14px 12px;border-top:1px solid var(--line);}
+.history-day .hd-row{display:flex;justify-content:space-between;font-size:0.8rem;padding:6px 0;}
+.history-day .hd-row .hd-slot{color:var(--steel);font-family:'IBM Plex Mono',monospace;font-size:0.68rem;text-transform:uppercase;}
+
+/* Settings */
+.settings-row{margin-bottom:16px;}
+.settings-row label{display:block;font-size:0.75rem;color:var(--steel);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px;font-family:'IBM Plex Mono',monospace;}
+.settings-row input{padding:9px 12px;border-radius:3px;border:1px solid var(--line);background:var(--ink-2);color:var(--cream-text);font-family:'IBM Plex Mono',monospace;width:140px;}
+.danger{color:var(--chili);border-color:var(--chili);}
+
+.empty-note{color:var(--steel);font-size:0.85rem;padding:20px 4px;text-align:center;}
+@media(max-width:600px){
+  .docket-stats{gap:14px;}
+  .totals-bar{flex-direction:column;gap:14px;}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <h1>Krishna's Kitchen OS</h1>
+    <div class="tag">v1.0 &mdash; lean muscle system</div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" data-view="today">Today</div>
+    <div class="tab" data-view="log">Log</div>
+    <div class="tab" data-view="pantry">Pantry</div>
+    <div class="tab" data-view="meals">Browse</div>
+    <div class="tab" data-view="stats">Stats</div>
+    <div class="tab" data-view="settings">Settings</div>
+  </div>
+
+  <!-- TODAY -->
+  <div class="view active" id="view-today">
+    <div class="filters">
+      <select id="f-slot">
+        <option value="breakfast">Breakfast</option>
+        <option value="main">Lunch / Dinner</option>
+      </select>
+      <select id="f-plan">
+        <option value="today">Cooking now</option>
+        <option value="tomorrow">Planning ahead (tomorrow)</option>
+      </select>
+      <select id="f-time">
+        <option value="15">&le; 15 min</option>
+        <option value="30">&le; 30 min</option>
+        <option value="45" selected>&le; 45 min</option>
+        <option value="999">No limit</option>
+      </select>
+      <label class="chk"><input type="checkbox" id="f-weekend"> Weekend mode</label>
+    </div>
+    <div id="docket-zone"></div>
+    <div class="section-title">Other options right now</div>
+    <div class="alt-list" id="alt-zone"></div>
+  </div>
+
+  <!-- LOG -->
+  <div class="view" id="view-log">
+    <div class="totals-bar" id="totals-bar"></div>
+    <div id="slots-zone"></div>
+  </div>
+
+  <!-- PANTRY -->
+  <div class="view" id="view-pantry">
+    <div class="filters" style="margin-bottom:16px;">
+      <button class="btn btn-dark-ghost btn-small" id="pantry-all">Mark all stocked</button>
+      <button class="btn btn-dark-ghost btn-small" id="pantry-none">Clear all</button>
+    </div>
+    <div id="pantry-zone"></div>
+  </div>
+
+  <!-- MEALS / BROWSE -->
+  <div class="view" id="view-meals">
+    <div class="section-title" style="margin-top:0;">Tap any dish to log it</div>
+    <div class="meal-filters">
+      <input class="picker-search" style="width:220px;margin:0;" id="meal-search" placeholder="Search meals...">
+      <select id="meal-cat-filter">
+        <option value="">All categories</option>
+        <option value="breakfast">Breakfast</option>
+        <option value="main">Main (lunch/dinner)</option>
+        <option value="soup">Soup</option>
+        <option value="side">Side</option>
+        <option value="drink">Drink</option>
+        <option value="preworkout">Pre-workout</option>
+      </select>
+    </div>
+    <div id="meals-zone"></div>
+    <div class="section-title">Add your own recipe</div>
+    <div class="custom-entry" style="border:none;padding:0;">
+      <div class="custom-grid">
+        <input id="new-name" placeholder="Meal name">
+        <select id="new-cat">
+          <option value="breakfast">Breakfast</option>
+          <option value="main">Main (lunch/dinner)</option>
+          <option value="soup">Soup</option>
+          <option value="side">Side</option>
+          <option value="drink">Drink</option>
+        </select>
+        <select id="new-diff">
+          <option value="e">Easy</option>
+          <option value="m">Medium</option>
+          <option value="h">Hard</option>
+        </select>
+        <input id="new-mins" type="number" placeholder="Minutes">
+        <input id="new-kcal" type="number" placeholder="Calories">
+        <input id="new-prot" type="number" placeholder="Protein (g)">
+      </div>
+      <input id="new-ing" placeholder="Key ingredients, comma separated (e.g. chicken, onion, rice)" style="margin-top:6px;">
+      <input id="new-portion" placeholder="Portion for 1 person (e.g. 180g chicken, 3/4 cup rice)" style="margin-top:6px;">
+      <button class="btn btn-primary btn-small" id="new-add" style="margin-top:8px;">Add meal</button>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="view" id="view-stats">
+    <div class="filters" style="margin-top:0;">
+      <select id="stats-range">
+        <option value="7">Past 7 days</option>
+        <option value="30">Past 30 days</option>
+      </select>
+    </div>
+    <div class="stat-cards" id="stat-cards"></div>
+    <div class="chart-wrap"><canvas id="chart-cal" height="90"></canvas></div>
+    <div class="chart-wrap"><canvas id="chart-weight" height="70"></canvas></div>
+    <div class="settings-row">
+      <label>Log today's body weight (kg)</label>
+      <input type="number" id="weight-input" step="0.1" placeholder="e.g. 61.2">
+      <button class="btn btn-primary btn-small" id="weight-add" style="margin-left:8px;">Save</button>
+    </div>
+    <div class="section-title">Meals overdue for rotation</div>
+    <div id="neglect-zone"></div>
+    <div class="section-title">Daily history</div>
+    <div id="history-zone"></div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="view" id="view-settings">
+    <div class="settings-row">
+      <label>Daily calorie target</label>
+      <input type="number" id="set-kcal">
+    </div>
+    <div class="settings-row">
+      <label>Daily protein target (g)</label>
+      <input type="number" id="set-prot">
+    </div>
+    <button class="btn btn-primary" id="save-settings">Save settings</button>
+    <div class="section-title">Data</div>
+    <button class="btn btn-ghost danger" id="reset-data">Reset all data</button>
+  </div>
+</div>
+
+<div class="picker-overlay" id="action-overlay">
+  <div class="picker-sheet">
+    <h3 id="action-title">Meal</h3>
+    <div class="action-meta" id="action-meta"></div>
+    <div class="portion-line" id="action-portion"></div>
+    <div class="slot-btn-row" id="action-buttons"></div>
+    <button class="btn btn-dark-ghost btn-small" id="action-close" style="margin-top:6px;">Cancel</button>
+  </div>
+</div>
+
+<div class="picker-overlay" id="picker-overlay">
+  <div class="picker-sheet">
+    <h3 id="picker-title">Choose a meal</h3>
+    <input class="picker-search" id="picker-search" placeholder="Search...">
+    <div id="picker-list"></div>
+    <div class="custom-entry">
+      <div style="font-size:0.72rem;color:var(--steel);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px;font-family:'IBM Plex Mono',monospace;">Or log something quick</div>
+      <input id="picker-custom-name" placeholder="What did you eat?">
+      <div class="custom-grid">
+        <input id="picker-custom-kcal" type="number" placeholder="Calories">
+        <input id="picker-custom-prot" type="number" placeholder="Protein (g)">
+      </div>
+      <button class="btn btn-primary btn-small" id="picker-custom-add" style="margin-top:8px;">Log it</button>
+    </div>
+    <button class="btn btn-dark-ghost btn-small" id="picker-close" style="margin-top:12px;">Cancel</button>
+  </div>
+</div>
+
+<script>
+/* ============ DATA ============ */
+// [id, name, category, tier(0 if n/a), proteinType, difficulty, minutes, weekend(0/1), kcal, proteinG, ingredientsCSV, challenge(0/1)]
+const RAW_MEALS = [
+["b01","Masala Omelette + Toast","breakfast",1,"egg","e",15,0,380,20,"eggs,bread,onion,tomato,green_chillies",0,"2 eggs, 2 slices bread"],
+["b02","Bread Omelette","breakfast",1,"egg","e",10,0,350,18,"eggs,bread,onion",0,"2 eggs, 2 slices bread"],
+["b03","Boiled Eggs + Toast","breakfast",1,"egg","e",10,0,300,20,"eggs,bread",0,"2-3 eggs, 2 slices bread"],
+["b04","Oats + Milk + Banana + Peanut Butter","breakfast",1,"veg","e",8,0,420,16,"oats,milk,banana,peanut_butter",0,"1/2 cup oats, 1 cup milk, 1 banana, 1 tbsp peanut butter"],
+["b05","Idli","breakfast",1,"veg","e",15,0,250,8,"idli_batter",0,"3-4 idlis"],
+["b06","Dosa","breakfast",1,"veg","m",20,0,300,8,"dosa_batter",0,"1-2 dosas"],
+["b07","Upma + Eggs","breakfast",1,"egg","m",20,0,380,16,"rava,eggs,onion",0,"3/4 cup rava (dry), 2 eggs"],
+["b08","Milk + Cereal","breakfast",1,"veg","e",5,0,300,12,"milk,cereal",0,"1 cup milk, 3/4 cup cereal"],
+["b09","Milk + Muesli","breakfast",1,"veg","e",5,0,320,10,"milk,muesli",0,"1 cup milk, 1/2 cup muesli"],
+["b10","Shakshuka","breakfast",2,"egg","m",25,1,350,18,"eggs,tomato,onion,capsicum,garlic",0,"2-3 eggs, 1 cup tomato base"],
+["b11","Pesarattu","breakfast",2,"veg","m",20,1,280,14,"moong_dal_batter",0,"2 pesarattus (1 cup soaked moong batter)"],
+["b12","Dahi Vada","breakfast",2,"veg","m",30,1,320,10,"urad_dal_batter,curd",0,"3-4 vadas, 1/2 cup curd"],
+["b13","French Toast","breakfast",2,"egg","e",15,1,350,14,"eggs,bread,milk,sugar",0,"2 eggs, 2 slices bread"],
+["b14","Breakfast Burrito","breakfast",2,"egg","m",20,1,450,22,"eggs,tortilla,capsicum,onion,cheese",0,"2 eggs, 1 tortilla"],
+["b15","English Breakfast","breakfast",2,"mixed","m",30,1,550,28,"eggs,bread,potato,tomato",0,"2 eggs, 1 slice bread, 1 small potato, 1 tomato"],
+["b16","Protein Pancakes","breakfast",2,"egg","m",20,1,400,25,"eggs,oats,milk,whey",0,"2 eggs, 1/2 cup oats, 1 scoop whey"],
+["b17","Vegetable Sandwich with Eggs","breakfast",2,"egg","e",15,1,350,16,"eggs,bread,cucumber,tomato,capsicum",0,"2 eggs, 2 slices bread"],
+["b18","Stuffed Omelette","breakfast",2,"egg","m",20,1,380,20,"eggs,onion,capsicum,cheese",0,"3 eggs"],
+["b19","Bonda","breakfast",3,"veg","m",30,1,320,6,"potato",0,"3-4 bondas"],
+["b20","Poori","breakfast",3,"veg","m",30,1,400,6,"wheat_flour,potato",0,"4-5 pooris, 1 medium potato (curry)"],
+["b21","Garelu (Medu Vada)","breakfast",3,"veg","h",40,1,350,10,"urad_dal_batter",0,"4-5 vadas"],
+["b22","Masala Dosa","breakfast",3,"veg","m",30,1,400,8,"dosa_batter,potato,onion",0,"1-2 dosas, 1 medium potato"],
+["b23","Aloo Paratha","breakfast",3,"veg","m",30,1,420,10,"wheat_flour,potato",0,"2 parathas, 1 medium potato"],
+["b24","Cheese Omelette","breakfast",3,"egg","e",15,1,400,22,"eggs,cheese",0,"3 eggs, 1 slice cheese"],
+["b25","Eggs Benedict","breakfast",3,"egg","h",35,1,450,20,"eggs,bread,butter",0,"2 eggs, 1 slice bread"],
+["pw1","Banana","preworkout",0,"veg","e",1,0,105,1,"banana",0,"1 banana"],
+["pw2","Banana + Black Coffee","preworkout",0,"veg","e",3,0,115,1,"banana,coffee_tea",0,"1 banana, 1 cup black coffee"],
+["pw3","Coffee Only","preworkout",0,"veg","e",2,0,5,0,"coffee_tea",0,"1 cup black coffee"],
+["mn01","Andhra Chicken Curry","main",0,"chicken","m",45,0,450,35,"chicken,onion,tomato",0,"180g chicken, with rice","Chicken Curries & Roasts"],
+["mn02","Pepper Chicken","main",0,"chicken","m",35,0,420,38,"chicken,pepper,onion,garlic",0,"180g chicken","Chicken Curries & Roasts"],
+["mn03","Chicken Fry","main",0,"chicken","e",30,0,400,36,"chicken",0,"180g chicken","Chicken Curries & Roasts"],
+["mn04","Chicken Roast","main",0,"chicken","m",40,0,430,37,"chicken,onion",0,"180g chicken","Chicken Curries & Roasts"],
+["mn05","Chicken Keema","main",0,"chicken","m",35,0,420,34,"chicken,onion,tomato,green_chillies",0,"180g minced chicken","Chicken Curries & Roasts"],
+["mn06","Chicken Stir Fry","main",0,"chicken","e",25,0,380,32,"chicken,capsicum,onion,soy_sauce",0,"150g chicken + mixed veg","Chicken Curries & Roasts"],
+["mn07","Chicken Pulusu","main",0,"chicken","m",40,0,410,33,"chicken,tamarind,onion,tomato",0,"180g chicken","Chicken Curries & Roasts"],
+["mn08","Chicken Pulao","main",0,"chicken","m",45,0,520,30,"chicken,rice,onion",0,"150g chicken, 3/4 cup rice","Rice & Pulao"],
+["mn09","Chicken Fried Rice","main",0,"chicken","e",25,0,480,28,"chicken,rice,capsicum,soy_sauce,eggs",0,"120g chicken, 1 cup cooked rice","Fried Rice"],
+["mn10","Chicken Pasta (Red Sauce)","main",0,"chicken","m",30,0,520,32,"chicken,pasta,tomato,garlic",0,"150g chicken, 80g dry pasta","Italian"],
+["mn11","Garlic Butter Chicken","main",0,"chicken","e",25,0,430,35,"chicken,butter,garlic",0,"180g chicken","Chicken Curries & Roasts"],
+["mn12","Lemon Herb Chicken","main",0,"chicken","e",30,0,380,36,"chicken,lime,garlic",0,"180g chicken","Chicken Curries & Roasts"],
+["mn13","Egg Curry","main",0,"egg","e",25,0,350,20,"eggs,onion,tomato",0,"3 eggs","Egg Dishes"],
+["mn14","Egg Roast","main",0,"egg","e",20,0,320,18,"eggs,onion",0,"3 eggs","Egg Dishes"],
+["mn15","Egg Fry","main",0,"egg","e",15,0,300,18,"eggs",0,"3 eggs","Egg Dishes"],
+["mn16","Egg Bhurji","main",0,"egg","e",15,0,300,18,"eggs,onion,tomato,green_chillies",0,"3 eggs","Egg Dishes"],
+["mn17","Egg Fried Rice","main",0,"egg","e",20,0,450,18,"eggs,rice,capsicum,soy_sauce",0,"2 eggs, 1 cup cooked rice","Fried Rice"],
+["mn18","Egg Masala","main",0,"egg","e",25,0,340,19,"eggs,onion,tomato",0,"3 eggs","Egg Dishes"],
+["mn19","Egg Pulusu","main",0,"egg","m",30,0,340,18,"eggs,tamarind,onion,tomato",0,"3 eggs","Egg Dishes"],
+["mn20","Shakshuka (Dinner)","main",0,"egg","m",25,0,350,18,"eggs,tomato,capsicum,onion",0,"3 eggs","Egg Dishes"],
+["mn21","Kadai Paneer","main",0,"paneer","m",30,0,420,22,"paneer,capsicum,onion,tomato",0,"120g paneer","Paneer Dishes"],
+["mn22","Palak Paneer","main",0,"paneer","m",35,0,400,22,"paneer,spinach,onion,garlic",0,"120g paneer, 1 cup spinach","Paneer Dishes"],
+["mn23","Paneer Butter Masala","main",0,"paneer","m",35,1,480,20,"paneer,butter,tomato,cream",0,"120g paneer","Paneer Dishes"],
+["mn24","Chilli Paneer","main",0,"paneer","m",30,0,400,20,"paneer,capsicum,soy_sauce,onion",0,"120g paneer","Paneer Dishes"],
+["mn25","Paneer Fried Rice","main",0,"paneer","e",25,0,460,18,"paneer,rice,capsicum",0,"100g paneer, 1 cup cooked rice","Fried Rice"],
+["mn26","Paneer Bhurji","main",0,"paneer","e",20,0,380,20,"paneer,onion,tomato",0,"120g paneer","Paneer Dishes"],
+["mn27","Dal Tadka","main",0,"dal","e",25,0,280,14,"toor_dal,onion,tomato",0,"1/4 cup dry toor dal (60g)","Dal & Lentils"],
+["mn28","Dal Fry","main",0,"dal","e",25,0,290,14,"toor_dal,onion,garlic",0,"1/4 cup dry toor dal","Dal & Lentils"],
+["mn29","Mixed Dal","main",0,"dal","e",30,0,300,15,"toor_dal,moong_dal,onion",0,"1/4 cup mixed dals","Dal & Lentils"],
+["mn30","Sambar","main",0,"dal","m",35,1,270,12,"toor_dal,tamarind,onion",0,"1/4 cup dry toor dal + veg","Dal & Lentils"],
+["mn31","Rasam","main",0,"dal","m",30,1,150,6,"tamarind,tomato,pepper",0,"1 bowl (~250ml)","Dal & Lentils"],
+["mn32","Vegetable Khichdi","main",0,"veg","e",25,0,350,12,"rice,toor_dal,carrot,beans",0,"1/2 cup rice, 1/4 cup dal","Rice & Pulao"],
+["mn33","Lemon Rice","main",0,"veg","e",15,0,320,6,"rice,lime,peanuts",0,"3/4 cup cooked rice","Rice & Pulao"],
+["mn34","Tomato Rice","main",0,"veg","e",20,0,330,6,"rice,tomato,onion",0,"3/4 cup cooked rice","Rice & Pulao"],
+["mn35","Jeera Rice","main",0,"veg","e",15,0,300,5,"rice",0,"3/4 cup cooked rice","Rice & Pulao"],
+["mn36","Vegetable Pulao","main",0,"veg","m",30,0,380,8,"rice,carrot,beans,capsicum",0,"3/4 cup rice + mixed veg","Rice & Pulao"],
+["mn37","Plain Rice","main",0,"veg","e",20,0,250,5,"rice",0,"3/4 cup cooked rice (60g raw)","Rice & Pulao"],
+["mn38","Potato Curry","main",0,"veg","e",20,0,280,5,"potato,onion,tomato",0,"2 medium potatoes","Vegetable Curries"],
+["mn39","Potato Fry","main",0,"veg","e",20,0,270,4,"potato",0,"2 medium potatoes","Vegetable Curries"],
+["mn40","Ladies Finger Curry","main",0,"veg","e",20,0,220,4,"bhindi,onion,tomato",0,"150g bhindi","Vegetable Curries"],
+["mn41","Bhindi Fry","main",0,"veg","e",20,0,210,4,"bhindi",0,"150g bhindi","Vegetable Curries"],
+["mn42","Beans Poriyal","main",0,"veg","e",20,0,180,5,"beans,coconut",0,"150g beans","Vegetable Curries"],
+["mn43","Cabbage Stir Fry","main",0,"veg","e",15,0,170,4,"cabbage,green_chillies",0,"150g cabbage","Vegetable Curries"],
+["mn44","Carrot & Beans","main",0,"veg","e",15,0,160,4,"carrot,beans",0,"100g carrot, 100g beans","Vegetable Curries"],
+["mn45","Beetroot Fry","main",0,"veg","e",20,0,180,4,"beetroot",0,"150g beetroot","Vegetable Curries"],
+["mn46","Capsicum Fry","main",0,"veg","e",15,0,160,3,"capsicum,onion",0,"150g capsicum","Vegetable Curries"],
+["mn47","Mixed Vegetable Curry","main",0,"veg","e",25,0,240,6,"potato,carrot,beans,capsicum",0,"200g mixed vegetables","Vegetable Curries"],
+["mn48","Arrabbiata Pasta","main",0,"veg","m",30,1,450,14,"pasta,tomato,garlic",0,"80g dry pasta","Italian"],
+["mn49","Chicken Alfredo","main",0,"chicken","m",35,1,550,32,"chicken,pasta,butter,cheese",0,"150g chicken, 80g dry pasta","Italian"],
+["mn50","Aglio e Olio + Chicken","main",0,"chicken","e",25,1,480,30,"chicken,pasta,garlic",0,"150g chicken, 80g dry pasta","Italian"],
+["mn51","Homemade Pizza","main",0,"mixed","h",60,1,600,25,"wheat_flour,cheese,tomato,yeast",1,"1 small-medium pizza (1 base)","Italian"],
+["mn52","Lasagna","main",0,"chicken","h",70,1,650,35,"pasta,chicken,cheese,tomato",1,"1 individual portion (~1/6 tray)","Italian"],
+["mn53","Burrito Bowl","main",0,"chicken","e",25,1,500,32,"chicken,rice,beans,capsicum",0,"150g chicken, 3/4 cup rice","Mexican"],
+["mn54","Chicken Wrap","main",0,"chicken","e",20,1,450,30,"chicken,tortilla,capsicum,onion",0,"120g chicken, 1 tortilla","Mexican"],
+["mn55","Homemade Burgers","main",0,"chicken","m",35,1,550,30,"chicken,burger_bun,cheese",0,"1 patty (120g), 1 bun","Mexican"],
+["mn56","Tacos","main",0,"chicken","m",30,1,450,28,"chicken,tortilla,onion,tomato",0,"120g chicken, 2-3 small tortillas","Mexican"],
+["mn57","Thai Green Curry","main",0,"chicken","m",35,1,480,30,"chicken,coconut,green_chillies",0,"150g chicken","Asian"],
+["mn58","Thai Red Curry","main",0,"chicken","m",35,1,480,30,"chicken,coconut",0,"150g chicken","Asian"],
+["mn59","Japanese Chicken Curry","main",0,"chicken","m",40,1,500,32,"chicken,potato,carrot,onion",0,"150g chicken","Asian"],
+["mn60","Teriyaki Chicken","main",0,"chicken","e",25,1,450,34,"chicken,soy_sauce,honey,garlic",0,"150g chicken","Asian"],
+["mn61","Homemade Ramen","main",0,"chicken","h",50,1,520,28,"chicken,noodles,soy_sauce,eggs",0,"120g chicken, 1 portion noodles","Asian"],
+["mn62","Butter Chicken","main",0,"chicken","h",60,1,550,32,"chicken,butter,tomato,cream",1,"180g chicken","Weekend Challenge"],
+["mn63","Hyderabadi Chicken Biryani","main",0,"chicken","h",90,1,650,35,"chicken,rice,curd",1,"180g chicken, 1 cup rice","Weekend Challenge"],
+["mn64","Dum Biryani","main",0,"chicken","h",90,1,650,35,"chicken,rice,curd",1,"180g chicken, 1 cup rice","Weekend Challenge"],
+["mn65","Thai Curry (From Scratch)","main",0,"chicken","h",60,1,480,28,"chicken,coconut",1,"150g chicken","Weekend Challenge"],
+["mn66","Bao Buns","main",0,"mixed","h",120,1,400,15,"wheat_flour,yeast,chicken",1,"2-3 buns","Weekend Challenge"],
+["mn67","Sushi","main",0,"veg","h",90,1,350,10,"rice,vinegar,cucumber",1,"8-10 pieces","Weekend Challenge"],
+["mn68","Steak","main",0,"other","h",30,1,450,40,"butter,pepper",1,"200g cut","Weekend Challenge"],
+["mn69","Risotto","main",0,"veg","h",45,1,450,12,"rice,butter,cheese",1,"3/4 cup rice (60g raw)","Weekend Challenge"],
+["sp01","Tomato Soup","soup",0,"veg","e",20,0,150,4,"tomato,onion,garlic",0,"1 bowl (~300ml)"],
+["sp02","Chicken Soup","soup",0,"chicken","e",25,0,220,20,"chicken,carrot,onion",0,"1 bowl, 80g shredded chicken"],
+["sp03","Sweet Corn Soup","soup",0,"veg","e",20,0,180,6,"sweet_corn,carrot",0,"1 bowl (~300ml)"],
+["sp04","Hot & Sour Soup","soup",0,"veg","e",20,0,160,5,"capsicum,carrot,soy_sauce,vinegar",0,"1 bowl (~300ml)"],
+["sp05","Vegetable Soup","soup",0,"veg","e",20,0,140,4,"carrot,beans,cabbage",0,"1 bowl (~300ml)"],
+["sd01","Curd","side",0,"veg","e",2,0,100,5,"curd",0,"1/2 cup"],
+["sd02","Onion Salad","side",0,"veg","e",5,0,40,1,"onion,cucumber,lime",0,"1 small bowl"],
+["sd03","Cucumber Salad","side",0,"veg","e",5,0,35,1,"cucumber",0,"1 small bowl"],
+["sd04","Carrot Sticks","side",0,"veg","e",5,0,40,1,"carrot",0,"1 medium carrot"],
+["sd05","Roasted Peanuts","side",0,"veg","e",10,0,180,7,"peanuts",0,"small handful (30g)"],
+["sd06","Papad","side",0,"veg","e",5,0,60,2,"papad",0,"1-2 papads"],
+["sd07","Pickle","side",0,"veg","e",1,0,30,0,"pickle",0,"1 tsp"],
+["dr01","Daily Muscle Gain Shake","drink",0,"veg","e",5,0,550,35,"milk,banana,whey,oats,peanut_butter",0,"1 glass (~400ml)"],
+["dr02","Protein Shake","drink",0,"veg","e",3,0,250,30,"milk,whey,banana",0,"1 scoop whey, 1 glass milk"],
+["dr03","High-Calorie Shake","drink",0,"veg","e",5,0,600,20,"milk,banana,peanut_butter,oats,honey",0,"1 glass (~400ml)"],
+["dr04","Fruit Smoothie","drink",0,"veg","e",5,0,300,10,"milk,curd,seasonal_fruits",0,"1 glass (~300ml)"],
+["dr05","Protein Coffee","drink",0,"veg","e",5,0,180,25,"milk,whey,coffee_tea",0,"1 scoop whey, 1 cup coffee"],
+["dr06","Mango Shake","drink",0,"veg","e",5,0,350,15,"milk,mango,whey",0,"1 glass (~300ml)"],
+["dr07","Buttermilk","drink",0,"veg","e",3,0,80,4,"curd",0,"1 glass (~250ml)"],
+["dr08","Lassi","drink",0,"veg","e",5,0,250,8,"curd,sugar",0,"1 glass (~250ml)"],
+["dr09","Fresh Lime Water","drink",0,"veg","e",3,0,60,0,"lime",0,"1 glass"],
+["dr10","Coconut Water","drink",0,"veg","e",1,0,45,1,"coconut",0,"1 whole coconut"],
+["sn01","Office Sandwich + Fruit","side",0,"veg","e",10,0,400,15,"bread,peanut_butter,banana",0,"2 slices bread, 1 fruit"]
+];
+
+const PANTRY_CATALOG = {
+  "Protein & Dairy": ["eggs","chicken","paneer","milk","curd","whey"],
+  "Grains & Batters": ["rice","bread","oats","dosa_batter","idli_batter","pasta","wheat_flour","rava","cereal","muesli","noodles","tortilla","burger_bun"],
+  "Dals": ["toor_dal","moong_dal","urad_dal_batter","moong_dal_batter"],
+  "Vegetables & Aromatics": ["onion","tomato","potato","ginger","garlic","green_chillies","beans","carrot","capsicum","spinach","cucumber","bhindi","cabbage","beetroot","drumstick","sweet_corn"],
+  "Fruits": ["banana","apple","orange","papaya","watermelon","mango","seasonal_fruits","lime"],
+  "Condiments & Extras": ["soy_sauce","vinegar","ketchup","peanut_butter","cheese","butter","tamarind","coconut","honey","yeast","peanuts","papad","pickle","cream","coffee_tea","sugar","pepper"]
+};
+const ALL_PANTRY_ITEMS = Object.values(PANTRY_CATALOG).flat();
+
+function rowsToMeals(rows){
+  return rows.map(r=>({
+    id:r[0], name:r[1], cat:r[2], tier:r[3], protein:r[4], diff:r[5], mins:r[6],
+    wknd:!!r[7], kcal:r[8], prot:r[9], ing:r[10]?r[10].split(",").filter(Boolean):[], challenge:!!r[11],
+    portion:r[12]||"1 serving", subcat:r[13]||null
+  }));
+}
+
+/* ============ STATE ============ */
+const STORE_KEY = "kko_v1";
+function loadState(){
+  let s = {};
+  try{ s = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; }catch(e){ s = {}; }
+  return {
+    pantry: s.pantry || Object.fromEntries(ALL_PANTRY_ITEMS.map(i=>[i,true])),
+    lastCooked: s.lastCooked || {},
+    logs: s.logs || {},
+    settings: s.settings || {kcal:2800, prot:150},
+    customMeals: s.customMeals || [],
+    weights: s.weights || []
+  };
+}
+let state = loadState();
+function saveState(){ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+
+function allMeals(){ return rowsToMeals(RAW_MEALS).concat(state.customMeals); }
+
+function todayKey(){ return new Date().toISOString().slice(0,10); }
+function addDays(dateStr, n){ const d = new Date(dateStr+"T00:00:00"); d.setDate(d.getDate()+n); return d.toISOString().slice(0,10); }
+function isWeekendToday(){ const d = new Date().getDay(); return d===0||d===6; }
+function daysSince(dateStr){ if(!dateStr) return 999; const d1=new Date(dateStr+"T00:00:00"); const d2=new Date(todayKey()+"T00:00:00"); return Math.round((d2-d1)/86400000); }
+
+function ensureLogDay(dateStr){
+  if(!state.logs[dateStr]) state.logs[dateStr] = {};
+  return state.logs[dateStr];
+}
+
+const SLOTS = [
+  {key:"preworkout", label:"Pre-Workout"},
+  {key:"breakfast", label:"Breakfast"},
+  {key:"lunch", label:"Lunch"},
+  {key:"snack", label:"Evening Snack"},
+  {key:"dinner", label:"Dinner"},
+  {key:"drink", label:"Functional Drink"}
+];
+
+/* ============ RECOMMENDER ============ */
+function pantryRatio(meal){
+  if(meal.ing.length===0) return 1;
+  const have = meal.ing.filter(i=>state.pantry[i]).length;
+  return have/meal.ing.length;
+}
+function difficultyFit(meal, timeLimit){
+  if(meal.mins<=timeLimit) return 1;
+  const over = meal.mins-timeLimit;
+  return Math.max(0, 1-over/45);
+}
+function varietyScore(meal){
+  const d = daysSince(state.lastCooked[meal.id]);
+  return Math.min(d/14,1);
+}
+function dayFit(meal, wknd){
+  if(meal.wknd && !wknd) return 0.3;
+  return 1;
+}
+function scoreMeal(meal, timeLimit, wknd){
+  return 0.40*pantryRatio(meal) + 0.30*difficultyFit(meal,timeLimit) + 0.20*varietyScore(meal) + 0.10*dayFit(meal,wknd);
+}
+function rankMeals(catFilter, timeLimit, wknd){
+  return allMeals()
+    .filter(m=>m.cat===catFilter)
+    .map(m=>({m, s:scoreMeal(m,timeLimit,wknd)}))
+    .sort((a,b)=>b.s-a.s)
+    .map(x=>x.m);
+}
+
+/* ============ RENDER: TODAY ============ */
+const diffLabel = {e:"Easy", m:"Medium", h:"Hard"};
+function proteinBadgeLabel(p){
+  return {chicken:"Chicken", egg:"Egg", paneer:"Paneer", veg:"Veg", dal:"Dal", mixed:"Mixed", other:"Protein"}[p] || p;
+}
+
+function docketLabel(catFilter, plan){
+  if(catFilter==="breakfast") return plan==="tomorrow" ? "Tomorrow's Breakfast" : "Today's Breakfast";
+  return plan==="tomorrow" ? "Tomorrow's Dinner" : "Tonight's Dinner";
+}
+
+function renderToday(){
+  const catFilter = document.getElementById("f-slot").value;
+  const timeLimit = parseInt(document.getElementById("f-time").value);
+  const wknd = document.getElementById("f-weekend").checked;
+  const plan = document.getElementById("f-plan").value;
+  const ranked = rankMeals(catFilter, timeLimit, wknd);
+  const dz = document.getElementById("docket-zone");
+  const az = document.getElementById("alt-zone");
+  if(ranked.length===0){ dz.innerHTML = '<div class="empty-note">No meals match. Try widening the time filter.</div>'; az.innerHTML=""; return; }
+  const top = ranked[0];
+  const d = daysSince(state.lastCooked[top.id]);
+  dz.innerHTML = `
+    <div class="docket">
+      <div class="docket-eyebrow"><span>Today's Docket</span><span>${docketLabel(catFilter, plan)}</span></div>
+      <h2>${top.name}</h2>
+      <div class="docket-sub">Portion (1 person): ${top.portion}</div>
+      <div class="docket-sub">${top.ing.length? "Needs: "+top.ing.map(i=>i.replace(/_/g," ")).join(", ") : "No specific ingredients tracked"}</div>
+      <div class="badge-row">
+        <span class="badge diff-${top.diff}">${diffLabel[top.diff]}</span>
+        <span class="badge neutral">${top.mins} min</span>
+        <span class="badge neutral">${proteinBadgeLabel(top.protein)}</span>
+        ${top.wknd? '<span class="badge neutral">Weekend pick</span>':''}
+      </div>
+      <div class="docket-stats">
+        <div class="stat-block"><div class="num">${top.kcal}</div><div class="lbl">kcal</div></div>
+        <div class="stat-block"><div class="num">${top.prot}g</div><div class="lbl">protein</div></div>
+        <div class="stat-block"><div class="num">${d>900?"Never":d+"d"}</div><div class="lbl">last made</div></div>
+      </div>
+      <div class="docket-actions">
+        <button class="btn btn-primary" onclick="cookMeal('${top.id}')">${plan==="tomorrow"?"Plan this for tomorrow":"Cook this"} &rarr;</button>
+      </div>
+    </div>`;
+  const alts = ranked.slice(1,7);
+  az.innerHTML = alts.map(m=>{
+    const dd = daysSince(state.lastCooked[m.id]);
+    return `<div class="alt-row">
+      <div>
+        <div class="name">${m.name}</div>
+        <div class="meta">${diffLabel[m.diff]} &middot; ${m.mins}m &middot; ${m.kcal}kcal &middot; ${m.portion} &middot; last made ${dd>900?"never":dd+"d ago"}</div>
+      </div>
+      <div class="right">
+        <button class="btn btn-ghost btn-small" style="color:var(--cream-text);border-color:var(--line);" onclick="cookMeal('${m.id}')">Cook this</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+// Shared logging function: writes a meal into a specific slot on a given date (defaults to today),
+// updates its "last cooked" date, and (for a dinner main) auto-fills the following day's lunch as leftovers.
+function applyLog(meal, slotKey, targetDate){
+  targetDate = targetDate || todayKey();
+  state.lastCooked[meal.id] = targetDate;
+  const day = ensureLogDay(targetDate);
+  day[slotKey] = {id:meal.id, name:meal.name, kcal:meal.kcal, prot:meal.prot, portion:meal.portion};
+  if(slotKey==="dinner" && meal.cat==="main"){
+    const tmrw = ensureLogDay(addDays(targetDate,1));
+    if(!tmrw.lunch){
+      tmrw.lunch = {id:meal.id, name:meal.name+" (leftover)", kcal:meal.kcal, prot:meal.prot, portion:meal.portion};
+    }
+  }
+  saveState();
+  renderToday();
+  renderLog();
+  renderStats();
+  renderMeals();
+}
+function cookMeal(id){
+  const meal = allMeals().find(m=>m.id===id);
+  if(!meal) return;
+  const plan = document.getElementById("f-plan").value; // "today" | "tomorrow"
+  const targetDate = plan==="tomorrow" ? addDays(todayKey(),1) : todayKey();
+  applyLog(meal, meal.cat==="breakfast" ? "breakfast" : "dinner", targetDate);
+}
+
+// Which log slots make sense for a given meal category (used by the Browse action sheet)
+const CAT_TO_SLOTS = {
+  breakfast: [{key:"breakfast", label:"Log as Breakfast"}],
+  main: [{key:"dinner", label:"Cook for Dinner (+ tomorrow's lunch)"},{key:"lunch", label:"Log as Lunch only"}],
+  soup: [{key:"snack", label:"Log as Snack"},{key:"dinner", label:"Log as Dinner"}],
+  side: [{key:"snack", label:"Log as Snack"}],
+  drink: [{key:"drink", label:"Log as Drink"}],
+  preworkout: [{key:"preworkout", label:"Log as Pre-Workout"}]
+};
+let actionMealId = null;
+function openMealAction(id){
+  const meal = allMeals().find(m=>m.id===id);
+  if(!meal) return;
+  actionMealId = id;
+  const d = daysSince(state.lastCooked[id]);
+  document.getElementById("action-title").textContent = meal.name;
+  document.getElementById("action-meta").textContent = `${diffLabel[meal.diff]} \u00b7 ${meal.mins} min \u00b7 ${meal.kcal} kcal \u00b7 ${meal.prot}g protein \u00b7 last made ${d>900?"never":d+"d ago"}`;
+  document.getElementById("action-portion").textContent = "Portion (1 person): "+meal.portion;
+  const slots = CAT_TO_SLOTS[meal.cat] || [{key:"snack", label:"Log as Snack"}];
+  document.getElementById("action-buttons").innerHTML = slots.map(s=>
+    `<button class="btn btn-primary btn-small" onclick="logMealToSlot('${id}','${s.key}')">${s.label}</button>`
+  ).join("");
+  document.getElementById("action-overlay").classList.add("open");
+}
+function closeMealAction(){
+  document.getElementById("action-overlay").classList.remove("open");
+  actionMealId = null;
+}
+function logMealToSlot(id, slotKey){
+  const meal = allMeals().find(m=>m.id===id);
+  if(!meal) return;
+  applyLog(meal, slotKey);
+  closeMealAction();
+}
+
+/* ============ RENDER: LOG ============ */
+let pickerCtx = null;
+function openPicker(slotKey){
+  pickerCtx = slotKey;
+  const slotDef = SLOTS.find(s=>s.key===slotKey);
+  document.getElementById("picker-title").textContent = "Log: "+slotDef.label;
+  document.getElementById("picker-search").value = "";
+  renderPickerList("");
+  document.getElementById("picker-overlay").classList.add("open");
+}
+function closePicker(){ document.getElementById("picker-overlay").classList.remove("open"); pickerCtx=null; }
+function renderPickerList(q){
+  let pool = allMeals();
+  if(pickerCtx==="preworkout") pool = pool.filter(m=>m.cat==="preworkout");
+  else if(pickerCtx==="breakfast") pool = pool.filter(m=>m.cat==="breakfast");
+  else if(pickerCtx==="drink") pool = pool.filter(m=>m.cat==="drink");
+  else if(pickerCtx==="snack") pool = pool.filter(m=>m.cat==="side"||m.cat==="drink");
+  else pool = pool.filter(m=>m.cat==="main"||m.cat==="soup"||m.cat==="side");
+  if(q) pool = pool.filter(m=>m.name.toLowerCase().includes(q.toLowerCase()));
+  const list = document.getElementById("picker-list");
+  list.innerHTML = pool.slice(0,40).map(m=>`<div class="picker-item" onclick="pickMeal('${m.id}')"><span>${m.name}</span><span class="mono" style="color:var(--steel);font-size:0.75rem;">${m.kcal}kcal / ${m.prot}g</span></div>`).join("") || '<div class="empty-note">No matches</div>';
+}
+function pickMeal(id){
+  const meal = allMeals().find(m=>m.id===id);
+  const day = ensureLogDay(todayKey());
+  day[pickerCtx] = {id:meal.id, name:meal.name, kcal:meal.kcal, prot:meal.prot, portion:meal.portion};
+  state.lastCooked[id] = todayKey();
+  saveState();
+  closePicker();
+  renderLog();
+  renderStats();
+}
+function logCustom(){
+  const name = document.getElementById("picker-custom-name").value.trim();
+  const kcal = parseFloat(document.getElementById("picker-custom-kcal").value)||0;
+  const prot = parseFloat(document.getElementById("picker-custom-prot").value)||0;
+  if(!name) return;
+  const day = ensureLogDay(todayKey());
+  day[pickerCtx] = {id:null, name, kcal, prot, portion:""};
+  saveState();
+  closePicker();
+  renderLog();
+  renderStats();
+}
+function clearSlot(slotKey){
+  const day = ensureLogDay(todayKey());
+  delete day[slotKey];
+  saveState();
+  renderLog();
+  renderStats();
+}
+function renderLog(){
+  const day = ensureLogDay(todayKey());
+  let totalKcal=0, totalProt=0;
+  SLOTS.forEach(s=>{ if(day[s.key]){ totalKcal+=day[s.key].kcal; totalProt+=day[s.key].prot; }});
+  const tb = document.getElementById("totals-bar");
+  const kcalPct = Math.min(100, (totalKcal/state.settings.kcal)*100);
+  const protPct = Math.min(100, (totalProt/state.settings.prot)*100);
+  tb.innerHTML = `
+    <div class="progress-wrap">
+      <div class="progress-top"><span>Calories</span><span>${totalKcal} / ${state.settings.kcal}</span></div>
+      <div class="progress-track"><div class="progress-fill ${totalKcal>state.settings.kcal?'over':''}" style="width:${kcalPct}%"></div></div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-top"><span>Protein</span><span>${totalProt}g / ${state.settings.prot}g</span></div>
+      <div class="progress-track"><div class="progress-fill ${totalProt>state.settings.prot?'over':''}" style="width:${protPct}%"></div></div>
+    </div>`;
+  const sz = document.getElementById("slots-zone");
+  sz.innerHTML = SLOTS.map(s=>{
+    const entry = day[s.key];
+    return `<div class="slot-card">
+      <div class="slot-head"><span class="slot-name">${s.label}</span>${entry?`<button class="btn btn-dark-ghost btn-small" onclick="clearSlot('${s.key}')">Clear</button>`:`<button class="btn btn-dark-ghost btn-small" onclick="openPicker('${s.key}')">+ Add</button>`}</div>
+      ${entry
+        ? `<div class="slot-filled"><span class="fname">${entry.name}${entry.portion?`<div class="portion-line" style="margin-top:2px;">${entry.portion}</div>`:''}</span><span class="fmeta">${entry.kcal}kcal &middot; ${entry.prot}g protein</span></div>`
+        : `<div class="slot-empty">Nothing logged yet</div>`
+      }
+    </div>`;
+  }).join("");
+}
+
+/* ============ RENDER: PANTRY ============ */
+function renderPantry(){
+  const pz = document.getElementById("pantry-zone");
+  pz.innerHTML = Object.entries(PANTRY_CATALOG).map(([group, items])=>`
+    <div class="pantry-group">
+      <h4>${group}</h4>
+      <div class="pantry-grid">
+        ${items.map(i=>`<label class="pantry-item ${state.pantry[i]?'':'off'}">
+          <input type="checkbox" ${state.pantry[i]?'checked':''} onchange="togglePantry('${i}')"> ${i.replace(/_/g," ")}
+        </label>`).join("")}
+      </div>
+    </div>`).join("");
+}
+function togglePantry(item){
+  state.pantry[item] = !state.pantry[item];
+  saveState();
+  renderPantry();
+  renderToday();
+}
+
+/* ============ RENDER: MEALS ============ */
+const CAT_ORDER = ["breakfast","main","soup","side","drink","preworkout"];
+const CAT_LABELS = {breakfast:"Breakfast", main:"Lunch / Dinner", soup:"Soups", side:"Side Dishes", drink:"Functional Drinks", preworkout:"Pre-Workout"};
+const BREAKFAST_TIER_LABEL = {1:"Everyday Staples", 2:"Weekend Breakfasts", 3:"Indulgent Treats"};
+const MAIN_SUBCAT_ORDER = ["Chicken Curries & Roasts","Egg Dishes","Paneer Dishes","Fried Rice","Rice & Pulao","Dal & Lentils","Vegetable Curries","Italian","Mexican","Asian","Weekend Challenge","My Added Recipes"];
+const BREAKFAST_SUBCAT_ORDER = ["Everyday Staples","Weekend Breakfasts","Indulgent Treats","My Added Recipes"];
+
+function getSubcat(m){
+  if(m.subcat) return m.subcat;
+  if(m.cat==="breakfast") return BREAKFAST_TIER_LABEL[m.tier] || "My Added Recipes";
+  if(m.cat==="main") return "My Added Recipes";
+  return CAT_LABELS[m.cat] || "Other";
+}
+
+function mealRowHtml(m){
+  const d = daysSince(state.lastCooked[m.id]);
+  return `<div class="meal-row" onclick="openMealAction('${m.id}')" style="cursor:pointer;">
+      <div>
+        <div class="mname">${m.name}</div>
+        <div class="mmeta">${diffLabel[m.diff]} &middot; ${m.mins}m &middot; ${m.kcal}kcal / ${m.prot}g &middot; ${m.portion} &middot; last made ${d>900?"never":d+"d ago"}</div>
+      </div>
+    </div>`;
+}
+
+function renderMeals(){
+  const q = document.getElementById("meal-search").value.toLowerCase();
+  const cat = document.getElementById("meal-cat-filter").value;
+  let pool = allMeals();
+  if(cat) pool = pool.filter(m=>m.cat===cat);
+  if(q) pool = pool.filter(m=>m.name.toLowerCase().includes(q));
+  const mz = document.getElementById("meals-zone");
+  if(pool.length===0){ mz.innerHTML = '<div class="empty-note">No meals found</div>'; return; }
+
+  const catsPresent = CAT_ORDER.filter(c=>pool.some(m=>m.cat===c));
+  mz.innerHTML = catsPresent.map(c=>{
+    const catPool = pool.filter(m=>m.cat===c);
+    const useSubcats = (c==="main" || c==="breakfast");
+    let body;
+    if(useSubcats){
+      const order = c==="main" ? MAIN_SUBCAT_ORDER : BREAKFAST_SUBCAT_ORDER;
+      const subcatsPresent = order.filter(sc=>catPool.some(m=>getSubcat(m)===sc));
+      body = subcatsPresent.map(sc=>{
+        const items = catPool.filter(m=>getSubcat(m)===sc);
+        const isOpen = !!q; // auto-expand when actively searching
+        return `<details class="subcat-block" ${isOpen?'open':''}>
+          <summary><span>${sc}</span><span class="count">${items.length}</span></summary>
+          <div class="subcat-body">${items.map(mealRowHtml).join("")}</div>
+        </details>`;
+      }).join("");
+    } else {
+      body = `<div class="subcat-block" style="border:none;background:transparent;"><div class="subcat-body" style="border:none;padding:0;">${catPool.map(mealRowHtml).join("")}</div></div>`;
+    }
+    return `<div class="cat-group"><div class="cat-group-title">${CAT_LABELS[c]}</div>${body}</div>`;
+  }).join("");
+}
+function addCustomMeal(){
+  const name = document.getElementById("new-name").value.trim();
+  if(!name) return;
+  const meal = [
+    "custom-"+Date.now(), name, document.getElementById("new-cat").value, 0, "mixed",
+    document.getElementById("new-diff").value,
+    parseInt(document.getElementById("new-mins").value)||20, 0,
+    parseInt(document.getElementById("new-kcal").value)||0,
+    parseInt(document.getElementById("new-prot").value)||0,
+    document.getElementById("new-ing").value.split(",").map(s=>s.trim().toLowerCase().replace(/ /g,"_")).filter(Boolean).join(","),
+    0,
+    document.getElementById("new-portion").value.trim() || "1 serving"
+  ];
+  state.customMeals.push(rowsToMeals([meal])[0]);
+  saveState();
+  document.getElementById("new-name").value="";
+  document.getElementById("new-mins").value="";
+  document.getElementById("new-kcal").value="";
+  document.getElementById("new-prot").value="";
+  document.getElementById("new-ing").value="";
+  document.getElementById("new-portion").value="";
+  renderMeals();
+  renderToday();
+}
+
+/* ============ RENDER: STATS ============ */
+let calChart=null, weightChart=null;
+function renderStats(){
+  const range = parseInt(document.getElementById("stats-range").value)||7;
+  const dates = [];
+  for(let i=range-1;i>=0;i--) dates.push(addDays(todayKey(),-i));
+  const kcalData = dates.map(d=>{ const day=state.logs[d]||{}; return SLOTS.reduce((sum,s)=>sum+(day[s.key]?day[s.key].kcal:0),0); });
+  const protData = dates.map(d=>{ const day=state.logs[d]||{}; return SLOTS.reduce((sum,s)=>sum+(day[s.key]?day[s.key].prot:0),0); });
+  const loggedDays = dates.filter(d=>state.logs[d] && Object.keys(state.logs[d]).length>0).length;
+  const avgKcal = Math.round(kcalData.reduce((a,b)=>a+b,0)/(loggedDays||1));
+  const avgProt = Math.round(protData.reduce((a,b)=>a+b,0)/(loggedDays||1));
+
+  document.getElementById("stat-cards").innerHTML = `
+    <div class="stat-card"><div class="num">${avgKcal||0}</div><div class="lbl">Avg kcal / logged day (${range}d)</div></div>
+    <div class="stat-card"><div class="num">${avgProt||0}g</div><div class="lbl">Avg protein / logged day (${range}d)</div></div>
+    <div class="stat-card"><div class="num">${loggedDays}/${range}</div><div class="lbl">Days logged</div></div>`;
+
+  const ctx = document.getElementById("chart-cal").getContext("2d");
+  if(calChart) calChart.destroy();
+  calChart = new Chart(ctx, {
+    type:"line",
+    data:{ labels: dates.map(d=>d.slice(5)), datasets:[
+      {label:"Calories", data:kcalData, borderColor:"#E3A63E", backgroundColor:"#E3A63E", tension:0.2, pointRadius: range>7?1:3},
+      {label:"Protein (g)", data:protData, borderColor:"#5F7A45", backgroundColor:"#5F7A45", tension:0.2, yAxisID:"y1", pointRadius: range>7?1:3}
+    ]},
+    options:{ responsive:true, scales:{ y:{beginAtZero:true, ticks:{color:"#9C9186"}}, y1:{beginAtZero:true, position:"right", grid:{drawOnChartArea:false}, ticks:{color:"#9C9186"}}, x:{ticks:{color:"#9C9186", maxTicksLimit:10}} }, plugins:{legend:{labels:{color:"#EDE4D3"}}} }
+  });
+
+  const wctx = document.getElementById("chart-weight").getContext("2d");
+  if(weightChart) weightChart.destroy();
+  const wSorted = [...state.weights].sort((a,b)=>a.date.localeCompare(b.date));
+  weightChart = new Chart(wctx, {
+    type:"line",
+    data:{ labels: wSorted.map(w=>w.date.slice(5)), datasets:[{label:"Body weight (kg)", data:wSorted.map(w=>w.value), borderColor:"#B33A2E", backgroundColor:"#B33A2E", tension:0.25}] },
+    options:{ responsive:true, scales:{ y:{ticks:{color:"#9C9186"}}, x:{ticks:{color:"#9C9186"}} }, plugins:{legend:{labels:{color:"#EDE4D3"}}} }
+  });
+
+  const neglected = allMeals()
+    .filter(m=>m.cat==="main"||m.cat==="breakfast")
+    .map(m=>({m, d:daysSince(state.lastCooked[m.id])}))
+    .sort((a,b)=>b.d-a.d)
+    .slice(0,8);
+  document.getElementById("neglect-zone").innerHTML = neglected.map(x=>
+    `<div class="neglect-row"><span>${x.m.name}</span><span class="days">${x.d>900?"never made":x.d+"d ago"}</span></div>`
+  ).join("");
+
+  const histDates = [...dates].reverse(); // most recent first
+  const hz = document.getElementById("history-zone");
+  const daysWithData = histDates.filter(d=>state.logs[d] && Object.keys(state.logs[d]).length>0);
+  if(daysWithData.length===0){
+    hz.innerHTML = '<div class="empty-note">Nothing logged in this range yet.</div>';
+  } else {
+    hz.innerHTML = daysWithData.map(d=>{
+      const day = state.logs[d];
+      const dKcal = SLOTS.reduce((sum,s)=>sum+(day[s.key]?day[s.key].kcal:0),0);
+      const dProt = SLOTS.reduce((sum,s)=>sum+(day[s.key]?day[s.key].prot:0),0);
+      const rows = SLOTS.filter(s=>day[s.key]).map(s=>
+        `<div class="hd-row"><span class="hd-slot">${s.label}</span><span>${day[s.key].name} &middot; ${day[s.key].kcal}kcal / ${day[s.key].prot}g</span></div>`
+      ).join("");
+      return `<details class="history-day"><summary><span class="hd-date">${d}</span><span class="hd-totals">${dKcal} kcal &middot; ${dProt}g protein</span></summary><div class="hd-body">${rows}</div></details>`;
+    }).join("");
+  }
+}
+function logWeight(){
+  const v = parseFloat(document.getElementById("weight-input").value);
+  if(!v) return;
+  state.weights = state.weights.filter(w=>w.date!==todayKey());
+  state.weights.push({date:todayKey(), value:v});
+  saveState();
+  document.getElementById("weight-input").value="";
+  renderStats();
+}
+
+/* ============ RENDER: SETTINGS ============ */
+function renderSettings(){
+  document.getElementById("set-kcal").value = state.settings.kcal;
+  document.getElementById("set-prot").value = state.settings.prot;
+}
+function saveSettings(){
+  state.settings.kcal = parseInt(document.getElementById("set-kcal").value)||2800;
+  state.settings.prot = parseInt(document.getElementById("set-prot").value)||150;
+  saveState();
+  renderLog();
+}
+function resetData(){
+  if(!confirm("This will erase all pantry, logs, weights and custom meals. Continue?")) return;
+  localStorage.removeItem(STORE_KEY);
+  state = loadState();
+  renderAll();
+}
+
+/* ============ NAV & INIT ============ */
+function renderAll(){ renderToday(); renderLog(); renderPantry(); renderMeals(); renderStats(); renderSettings(); }
+
+document.querySelectorAll(".tab").forEach(t=>{
+  t.addEventListener("click", ()=>{
+    document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+    document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));
+    t.classList.add("active");
+    document.getElementById("view-"+t.dataset.view).classList.add("active");
+  });
+});
+
+document.getElementById("f-slot").addEventListener("change", ()=>{
+  // Convenience: if you flip to Breakfast after the typical morning window has passed,
+  // assume you're planning tomorrow's breakfast rather than a very late one today.
+  const hour = new Date().getHours();
+  const slot = document.getElementById("f-slot").value;
+  if(slot==="breakfast"){
+    document.getElementById("f-plan").value = (hour>=11) ? "tomorrow" : "today";
+  } else {
+    document.getElementById("f-plan").value = "today";
+  }
+  renderToday();
+});
+document.getElementById("f-plan").addEventListener("change", renderToday);
+document.getElementById("f-time").addEventListener("change", renderToday);
+document.getElementById("f-weekend").addEventListener("change", renderToday);
+document.getElementById("f-weekend").checked = isWeekendToday();
+
+// Default the Today tab to whichever slot actually makes sense right now,
+// so you're not staring at breakfast recommendations at 8pm.
+(function setInitialTodayDefaults(){
+  const hour = new Date().getHours();
+  const isMorning = hour>=4 && hour<11;
+  document.getElementById("f-slot").value = isMorning ? "breakfast" : "main";
+  document.getElementById("f-plan").value = "today";
+})();
+
+document.getElementById("pantry-all").addEventListener("click", ()=>{ ALL_PANTRY_ITEMS.forEach(i=>state.pantry[i]=true); saveState(); renderPantry(); renderToday(); });
+document.getElementById("pantry-none").addEventListener("click", ()=>{ ALL_PANTRY_ITEMS.forEach(i=>state.pantry[i]=false); saveState(); renderPantry(); renderToday(); });
+
+document.getElementById("meal-search").addEventListener("input", renderMeals);
+document.getElementById("meal-cat-filter").addEventListener("change", renderMeals);
+document.getElementById("new-add").addEventListener("click", addCustomMeal);
+
+document.getElementById("picker-search").addEventListener("input", e=>renderPickerList(e.target.value));
+document.getElementById("picker-close").addEventListener("click", closePicker);
+document.getElementById("picker-custom-add").addEventListener("click", logCustom);
+
+document.getElementById("action-close").addEventListener("click", closeMealAction);
+document.getElementById("stats-range").addEventListener("change", renderStats);
+document.getElementById("action-overlay").addEventListener("click", e=>{ if(e.target.id==="action-overlay") closeMealAction(); });
+document.getElementById("picker-overlay").addEventListener("click", e=>{ if(e.target.id==="picker-overlay") closePicker(); });
+
+document.getElementById("weight-add").addEventListener("click", logWeight);
+document.getElementById("save-settings").addEventListener("click", saveSettings);
+document.getElementById("reset-data").addEventListener("click", resetData);
+
+renderAll();
+</script>
+</body>
+</html>
